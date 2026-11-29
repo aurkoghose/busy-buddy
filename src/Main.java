@@ -2,8 +2,6 @@ import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import com.google.gson.Gson;
-
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -13,59 +11,30 @@ import java.nio.charset.StandardCharsets;
 public class Main {
     public static void main(String[] args) throws IOException {
         int port = 8080;
-        String hostname = System.getenv().getOrDefault("HOSTNAME", "local-machine");
 
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
 
-        // Main page: serve a fresh game with a random word, stamped with this server's hostname
+        // Display Busy Buddy webpage
         server.createContext("/", exchange -> {
-            String html = PAGE
-                .replace("__HOSTNAME__", hostname)
-                .replace("__ANSWER__", WordList.random());
+            String html = PAGE;
             byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
             exchange.sendResponseHeaders(200, bytes.length);
             try (OutputStream os = exchange.getResponseBody()) { os.write(bytes); }
         });
 
-	
-        // Win sound: read the bundled asset from the classpath (inside the JAR) and stream it
-        server.createContext("/win.wav", exchange -> {
-            try (InputStream in = Main.class.getResourceAsStream("/win.wav")) {
-                if (in == null) { exchange.sendResponseHeaders(404, -1); return; }
-                byte[] bytes = in.readAllBytes();
-                exchange.getResponseHeaders().set("Content-Type", "audio/wav");
-                exchange.sendResponseHeaders(200, bytes.length);
-                try (OutputStream os = exchange.getResponseBody()) { os.write(bytes); }
-            }
-        });
-
-
-        // Health endpoint — Kubernetes will hit this to check the pod is alive
-        server.createContext("/health", exchange -> {
-    	Map<String, Object> status = new LinkedHashMap<>();
-    	status.put("status", "OK");
-    	status.put("host", hostname);
-    	status.put("wordPool", WordList.size());
-    	byte[] bytes = new Gson().toJson(status).getBytes(StandardCharsets.UTF_8);
-    	exchange.getResponseHeaders().set("Content-Type", "application/json");
-    	exchange.sendResponseHeaders(200, bytes.length);
-    	try (OutputStream os = exchange.getResponseBody()) { os.write(bytes); }
-	});
-
         server.setExecutor(null);
-        System.out.println("Wordle Web listening on :" + port + " (host: " + hostname + ")");
+		System.out.println("Busy Buddy running at http://localhost:8080");
         server.start();
     }
 
-    // The HTML page sent to the browser. Game logic lives in JavaScript so the
-    // Java server stays stateless — any pod can handle any request.
+    // HTML page displayed in browser
     private static final String PAGE = """
             <!DOCTYPE html>
             <html lang="en">
             <head>
               <meta charset="UTF-8">
-              <title>Wordle Web</title>
+              <title>Busy Buddy</title>
               <style>
                 body { font-family: -apple-system, system-ui, sans-serif; max-width: 480px;
                        margin: 30px auto; text-align: center; background: #fafafa; }
@@ -87,66 +56,7 @@ public class Main {
               </style>
             </head>
             <body>
-              <h1>Wordle Web</h1>
-              <div class="pod">Served by: <code>__HOSTNAME__</code></div>
-              <div id="board"></div>
-              <div>
-                <input id="guess" maxlength="5" autocomplete="off" autofocus />
-                <button onclick="submit()">Guess</button>
-              </div>
-              <div id="status"></div>
-              <script>
-                const answer = "__ANSWER__";
-		const winSound = new Audio('/win.wav');
-                let attempts = 0;
-                const MAX = 6;
-                function submit() {
-                  const input = document.getElementById('guess');
-                  const guess = input.value.toUpperCase();
-                  if (guess.length !== 5) { setStatus('Must be 5 letters'); return; }
-                  const counts = {};
-                  for (const ch of answer) counts[ch] = (counts[ch] || 0) + 1;
-                  const states = new Array(5).fill('absent');
-                  for (let i = 0; i < 5; i++) {
-                    if (guess[i] === answer[i]) { states[i] = 'correct'; counts[guess[i]]--; }
-                  }
-                  for (let i = 0; i < 5; i++) {
-                    if (states[i] === 'absent' && counts[guess[i]] > 0) {
-                      states[i] = 'present'; counts[guess[i]]--;
-                    }
-                  }
-                  const row = document.createElement('div');
-                  row.className = 'row';
-                  for (let i = 0; i < 5; i++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'cell ' + states[i];
-                    cell.textContent = guess[i];
-                    row.appendChild(cell);
-                  }
-                  document.getElementById('board').appendChild(row);
-                  input.value = '';
-                  attempts++;
-                  if (guess === answer) {
-    			setStatus('You won in ' + attempts + '! Refresh for a new word.');
-    			input.disabled = true;
-		  }
-
-		  // Add two lines to play the audio file
-		if (guess === answer) {
-   		 winSound.currentTime = 0;
-   		 winSound.play().catch(() => {});
-   		 setStatus('You won in ' + attempts + '! Refresh for a new word.');
-   		 input.disabled = true;
-		    } else if (attempts >= MAX) {
-                    setStatus('Out of attempts. The word was: ' + answer);
-                    input.disabled = true;
-                  }
-                }
-                function setStatus(m) { document.getElementById('status').textContent = m; }
-                document.getElementById('guess').addEventListener('keydown', e => {
-                  if (e.key === 'Enter') submit();
-                });
-              </script>
+              <h1>Busy Buddy</h1>
             </body>
             </html>
             """;
