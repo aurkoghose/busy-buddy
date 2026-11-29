@@ -38,7 +38,18 @@ public class Main {
               <style>
                 body { font-family: -apple-system, system-ui, sans-serif; max-width: 800px;
                        margin: 30px auto; text-align: center; background: #f5f5f5; }
-                h1 { margin-bottom: 4px; }
+                h1 { margin-bottom: 4px; 
+					 background: #000000;
+					 color: #CFB991;
+				     padding: 20px;
+					 border-radius: 8px;
+				   }.location { background: white;
+								padding: 16px;
+    							margin-bottom: 12px;
+							    border: 1px solid #dddddd;
+							    border-radius: 8px;
+							    text-align: left;
+				   }
                 input { font-size: 18px; padding: 8px; width: 140px; text-transform: uppercase;
                         border: 2px solid #d3d6da; border-radius: 4px; }
                 button { font-size: 18px; padding: 8px 16px; margin-left: 4px; border: none;
