@@ -1,6 +1,6 @@
-# Campus Busyness Tracker
+# Busy Buddy
 
-A Java program that helps Purdue students check how busy campus parking lots and study spaces are using student-submitted ratings.
+A browser-based Java program that helps Purdue students check how busy campus parking lots and study spaces are using student-submitted ratings.
 
 ## Project Goal
 
@@ -11,26 +11,37 @@ Students often waste time searching for available parking or study spaces on cam
 - Display a list of campus study spaces and parking lots.
 - Allow users to submit busyness ratings (Empty, Moderate, Busy, or Full).
 - Allow users to view the most recent busyness rating for each location.
+- Includes timestamps of most recent rating.
+
+## Campus Locations
+
+- WALC, PMU, Northwestern Garage, Co-Rec, Hicks Library
 
 ## Future Plans
 
 - Use historical data to identify peak hours.
 - Combine multiple student reports to estimate crowd levels.
 - Suggest nearby locations based on busyness levels.
+- View historical reports.
 
 ## Tech Stack
 
 - **Language:** Java
-- **Libraries:** Scanner, LocalDateTime, ArrayList, HashMap, FileReader, BufferedReader, and FileWriter
+- **Frontend:** HTML and CSS
+- **Libraries:** LocalDateTime, ArrayList, HashMap, FileReader, BufferedReader, and FileWriter
 - **Data Storage:** Local CSV file for storing locations, ratings, and timestamps
-- **Interface:** Command-line menu
+- **Interface:** Browser-based dashboard
+- **Build and Packaging:** Makefile and JAR
 - **External Data Sources:** None
 
 ## Development Plan
 
 1. Set up the project and GitHub repository.
-2. Create a list of campus study spaces and parking lots.
-3. Create a menu to display locations and allow users to select one.
-4. Allow users to submit busyness ratings.
-5. Save submitted ratings to a CSV file.
-6. Read the CSV file and display the latest busyness rating for each location.
+2. Adapt Week 10 HTTP server from Wordle tutorial.
+3. Create a list of campus locations and browser dashboard.
+4. Allow users to submit busyness ratings through HTML form.
+5. Save submitted ratings and timestamps to a CSV file.
+6. Read the CSV file and display latest ratings.
+7. Test the MVP and handle invalid inputs.
+8. Implement historical report viewing on another branch.
+9. Finalize documentation and package application.
