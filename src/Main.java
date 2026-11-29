@@ -57,6 +57,46 @@ public class Main {
             </head>
             <body>
               <h1>Busy Buddy</h1>
+			  <h2>Campus Status</h2>
+				<div class="location">
+    				<h3>WALC</h3>
+    				<p>No reports submitted</p>
+				</div>
+				<div class="location">
+    				<h3>Hicks Library</h3>
+    				<p>No reports submitted</p>
+				</div>
+				<div class="location">
+    				<h3>PMU</h3>
+    				<p>No reports submitted</p>
+				</div>
+				<div class="location">
+    				<h3>Co-Rec</h3>
+    				<p>No reports submitted</p>
+				</div>
+				<div class="location">
+    				<h3>Northwestern Avenue Garage</h3>
+    				<p>No reports submitted</p>
+				</div>
+			  <h2>Submit a Report</h2>
+				<form action="/report" method="post">
+    				<label for="location">Campus Location:</label>
+    				<select id="location" name="location">
+        			<option value="WALC">WALC</option>
+					<option value="Hicks Library">Hicks Library</option>
+					<option value="PMU">PMU</option>
+					<option value="Co-Rec">Co-Rec</option>
+					<option value="Northwestern Avenue Garage">Northwestern Avenue Garage</option>
+					</select>
+					<label for="rating">Busyness Level:</label>
+					<select id="rating" name="rating">
+    				<option value="Empty">Empty</option>
+					<option value="Moderate">Moderate</option>
+					<option value="Busy">Busy</option>
+					<option value="Full">Full</option>
+					</select>
+					<button type="submit">Submit Report</button>
+				</form>
             </body>
             </html>
             """;
