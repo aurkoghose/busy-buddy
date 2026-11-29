@@ -50,10 +50,17 @@ public class Main {
 							    border-radius: 8px;
 							    text-align: left;
 				   }
+				select { display: block;
+					   	 width: 100%;
+   					     padding: 10px;
+    					 font-size: 16px;
+					     border-radius: 4px;
+					     margin-bottom: 12px;
+					   }
                 input { font-size: 18px; padding: 8px; width: 140px; text-transform: uppercase;
                         border: 2px solid #d3d6da; border-radius: 4px; }
                 button { font-size: 18px; padding: 8px 16px; margin-left: 4px; border: none;
-                         background: #6aaa64; color: white; border-radius: 4px; cursor: pointer; }
+                         background: #CFB991; color: black; border-radius: 4px; cursor: pointer; }
               </style>
             </head>
             <body>
