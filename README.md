@@ -27,9 +27,12 @@ Students often waste time searching for available parking or study spaces on cam
 Java's built-in HttpServer starts a local web server on port 8080 which can be opened by a user in their browser. When opened, the server reads from a CSV file and populates the site with the latest rating at each location alongside any reports in the past hour. Placeholders in the HTML are replaced with user-entered data if it exists. To send a report, the user selects one of five pre-determined locations and selects a busyness rating for it, which sends an HTTP POST request to the server.
 If the value is deemed valid by Java, it adds the location, rating, and current timestamp to the CSV file. The server then redirects the browser to the dashboard, which retrieves the updated reports and displays them.
 
-## System Diagram and Example Dashboard
+## System Diagram and Example Input/Output
 
 ![BusyBuddy System Diagram](systemDiagramCS193.png)
+
+Example Input: Select WALC as location and select Moderate as busyness rating.
+Example Output: The dashboard displays Moderate | Nov 29, 10:00 PM under WALC and includes this submission in past-hour reports.
 
 ## Tech Stack
 
