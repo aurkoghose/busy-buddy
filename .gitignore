@@ -1,3 +1,4 @@
 *.class
 *.jar
 .DS_Store
+data/ratings.csv
