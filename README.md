@@ -30,7 +30,6 @@ If the value is deemed valid by Java, it adds the location, rating, and current 
 ## System Diagram and Example Dashboard
 
 ![BusyBuddy System Diagram](systemDiagramCS193.png)
-![BusyBuddy Example Dashboard](dashboardExample.png)
 
 ## Tech Stack
 
