@@ -1,12 +1,15 @@
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.time.LocalDateTime;
 
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.io.FileWriter;
+import java.net.URLDecoder;
 
 public class Main {
     public static void main(String[] args) throws IOException {
@@ -21,6 +24,28 @@ public class Main {
             exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
             exchange.sendResponseHeaders(200, bytes.length);
             try (OutputStream os = exchange.getResponseBody()) { os.write(bytes); }
+        });
+
+		// Receive completed busyness reports
+        server.createContext("/report", exchange -> {
+            InputStream input = exchange.getRequestBody();
+			String data = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+			input.close();
+			System.out.println(data);
+			String[] parts = data.split("&");
+			String location = parts[0].split("=", 2)[1];
+			String rating = parts[1].split("=", 2)[1];
+			LocalDateTime timestamp = LocalDateTime.now();
+			location = URLDecoder.decode(location, StandardCharsets.UTF_8);
+			rating = URLDecoder.decode(rating, StandardCharsets.UTF_8);
+			
+			FileWriter writer = new FileWriter("data/ratings.csv", true);
+			writer.write(location + "," + rating + "," + timestamp + "\n");
+			writer.close();
+			
+			exchange.getResponseHeaders().set("Location", "/");
+			exchange.sendResponseHeaders(303, -1);
+			exchange.close();
         });
 
         server.setExecutor(null);
