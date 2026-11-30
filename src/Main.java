@@ -10,6 +10,9 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.io.FileWriter;
 import java.net.URLDecoder;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.File;
 
 public class Main {
     public static void main(String[] args) throws IOException {
@@ -19,11 +22,20 @@ public class Main {
 
         // Display Busy Buddy webpage
         server.createContext("/", exchange -> {
-            String html = PAGE;
+            Map<String, String> latestReports = getLatestReports();
+			String html = PAGE;
+
+			html = html.replace("WALC_STATUS", latestReports.getOrDefault("WALC", "No reports submitted"));
+			html = html.replace("HICK_STATUS", latestReports.getOrDefault("Hicks Library", "No reports submitted"));
+			html = html.replace("PMU_STATUS", latestReports.getOrDefault("PMU", "No reports submitted"));
+			html = html.replace("CR_STATUS", latestReports.getOrDefault("Co-Rec", "No reports submitted"));
+			html = html.replace("NAG_STATUS", latestReports.getOrDefault("Northwestern Avenue Garage", "No reports submitted"));
+			
             byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
             exchange.sendResponseHeaders(200, bytes.length);
             try (OutputStream os = exchange.getResponseBody()) { os.write(bytes); }
+			
         });
 
 		// Receive completed busyness reports
@@ -52,6 +64,35 @@ public class Main {
 		System.out.println("Busy Buddy running at http://localhost:8080");
         server.start();
     }
+
+	private static Map<String, String> getLatestReports() throws IOException {
+	    Map<String, String> latestReports = new LinkedHashMap<>();
+	    File file = new File("data/ratings.csv");
+	
+	    if (!file.exists()) {
+	        return latestReports;
+	    }
+	
+	    BufferedReader reader = new BufferedReader(new FileReader(file));
+	    String line = reader.readLine();
+	
+	    while (line != null) {
+	        String[] parts = line.split(",");
+	
+	        if (parts.length == 3) {
+	            String location = parts[0];
+	            String rating = parts[1];
+	            LocalDateTime timestamp = LocalDateTime.parse(parts[2]);
+	
+	            latestReports.put(location, rating + " | " + timestamp);
+	        }
+
+			line = reader.readLine();
+	    }
+	
+	    reader.close();
+	    return latestReports;
+	}
 
     // HTML page displayed in browser
     private static final String PAGE = """
@@ -93,23 +134,23 @@ public class Main {
 			  <h2>Campus Status</h2>
 				<div class="location">
     				<h3>WALC</h3>
-    				<p>No reports submitted</p>
+    				<p>WALC_STATUS</p>
 				</div>
 				<div class="location">
     				<h3>Hicks Library</h3>
-    				<p>No reports submitted</p>
+    				<p>HICK_STATUS</p>
 				</div>
 				<div class="location">
     				<h3>PMU</h3>
-    				<p>No reports submitted</p>
+    				<p>PMU_STATUS</p>
 				</div>
 				<div class="location">
     				<h3>Co-Rec</h3>
-    				<p>No reports submitted</p>
+    				<p>CR_STATUS</p>
 				</div>
 				<div class="location">
     				<h3>Northwestern Avenue Garage</h3>
-    				<p>No reports submitted</p>
+    				<p>NAG_STATUS</p>
 				</div>
 			  <h2>Submit a Report</h2>
 				<form action="/report" method="post">
