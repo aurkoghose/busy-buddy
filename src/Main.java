@@ -24,6 +24,7 @@ public class Main {
         // Display Busy Buddy webpage
         server.createContext("/", exchange -> {
             Map<String, String> latestReports = getLatestReports();
+			Map<String, String> recentReports = getRecentReports();
 			String html = PAGE;
 
 			html = html.replace("WALC_STATUS", latestReports.getOrDefault("WALC", "No reports submitted"));
@@ -31,6 +32,12 @@ public class Main {
 			html = html.replace("PMU_STATUS", latestReports.getOrDefault("PMU", "No reports submitted"));
 			html = html.replace("CR_STATUS", latestReports.getOrDefault("Co-Rec", "No reports submitted"));
 			html = html.replace("NAG_STATUS", latestReports.getOrDefault("Northwestern Avenue Garage", "No reports submitted"));
+
+			html = html.replace("WALC_RECENT", recentReports.getOrDefault("WALC", "No reports in the past hour"));
+			html = html.replace("HICK_RECENT", recentReports.getOrDefault("Hicks Library", "No reports in the past hour"));
+			html = html.replace("PMU_RECENT", recentReports.getOrDefault("PMU", "No reports in the past hour"));
+			html = html.replace("CR_RECENT", recentReports.getOrDefault("Co-Rec", "No reports in the past hour"));
+			html = html.replace("NAG_RECENT", recentReports.getOrDefault("Northwestern Avenue Garage", "No reports in the past hour"));
 			
             byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
@@ -96,6 +103,41 @@ public class Main {
 	    return latestReports;
 	}
 
+	private static Map<String, String> getRecentReports() throws IOException {
+	    Map<String, String> recentReports = new LinkedHashMap<>();
+		LocalDateTime cutoff = LocalDateTime.now().minusHours(1);
+	    File file = new File("data/ratings.csv");
+	
+	    if (!file.exists()) {
+	        return recentReports;
+	    }
+	
+	    BufferedReader reader = new BufferedReader(new FileReader(file));
+	    String line = reader.readLine();
+	
+	    while (line != null) {
+	        String[] parts = line.split(",");
+	
+	        if (parts.length == 3) {
+	            String location = parts[0];
+	            String rating = parts[1];
+	            LocalDateTime timestamp = LocalDateTime.parse(parts[2]);
+
+				if (timestamp.isAfter(cutoff)) {
+   		 			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a");
+					String previous = recentReports.getOrDefault(location, "");
+					recentReports.put(location, rating + " | " + timestamp.format(formatter) + "<br>" + previous);
+				}
+	
+	        }
+
+			line = reader.readLine();
+	    }
+	
+	    reader.close();
+	    return recentReports;
+	}
+
     // HTML page displayed in browser
     private static final String PAGE = """
             <!DOCTYPE html>
@@ -137,22 +179,32 @@ public class Main {
 				<div class="location">
     				<h3>WALC</h3>
     				<p>WALC_STATUS</p>
+					<h4>Reports in the Past Hour</h4>
+					<div>WALC_RECENT</div>
 				</div>
 				<div class="location">
     				<h3>Hicks Library</h3>
     				<p>HICK_STATUS</p>
+					<h4>Reports in the Past Hour</h4>
+					<div>HICK_RECENT</div>
 				</div>
 				<div class="location">
     				<h3>PMU</h3>
     				<p>PMU_STATUS</p>
+					<h4>Reports in the Past Hour</h4>
+					<div>PMU_RECENT</div>
 				</div>
 				<div class="location">
     				<h3>Co-Rec</h3>
     				<p>CR_STATUS</p>
+					<h4>Reports in the Past Hour</h4>
+					<div>CR_RECENT</div>
 				</div>
 				<div class="location">
     				<h3>Northwestern Avenue Garage</h3>
     				<p>NAG_STATUS</p>
+					<h4>Reports in the Past Hour</h4>
+					<div>NAG_RECENT</div>
 				</div>
 			  <h2>Submit a Report</h2>
 				<form action="/report" method="post">
