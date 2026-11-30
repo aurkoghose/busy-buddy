@@ -14,6 +14,7 @@ import java.net.URLDecoder;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.File;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws IOException {
@@ -27,6 +28,7 @@ public class Main {
 			Map<String, String> recentReports = getRecentReports();
 			String html = PAGE;
 
+			// Replaces HTML placeholders with saved reports to display current conditions
 			html = html.replace("WALC_STATUS", latestReports.getOrDefault("WALC", "No reports submitted"));
 			html = html.replace("HICK_STATUS", latestReports.getOrDefault("Hicks Library", "No reports submitted"));
 			html = html.replace("PMU_STATUS", latestReports.getOrDefault("PMU", "No reports submitted"));
@@ -48,21 +50,44 @@ public class Main {
 
 		// Receive completed busyness reports
         server.createContext("/report", exchange -> {
-            InputStream input = exchange.getRequestBody();
+			if (!exchange.getRequestMethod().equals("POST")) {
+				exchange.sendResponseHeaders(405, -1);
+				exchange.close();
+				return;
+			}
+			
+			InputStream input = exchange.getRequestBody();
 			String data = new String(input.readAllBytes(), StandardCharsets.UTF_8);
 			input.close();
-			System.out.println(data);
 			String[] parts = data.split("&");
+
+			if (parts.length != 2) {
+				exchange.sendResponseHeaders(400, -1);
+				exchange.close();
+				return;
+			}
+			
 			String location = parts[0].split("=", 2)[1];
 			String rating = parts[1].split("=", 2)[1];
 			LocalDateTime timestamp = LocalDateTime.now();
 			location = URLDecoder.decode(location, StandardCharsets.UTF_8);
 			rating = URLDecoder.decode(rating, StandardCharsets.UTF_8);
+
+			// Validate submitted values on the server
+			List<String> validLocations = List.of("WALC", "PMU", "Hicks Library", "Co-Rec", "Northwestern Avenue Garage");
+			List<String> validRatings = List.of("Empty", "Moderate", "Busy", "Full");
+
+			if (!validLocations.contains(location) || !validRatings.contains(rating)) {
+				exchange.sendResponseHeaders(400, -1);
+				exchange.close();
+				return;
+			}
 			
 			FileWriter writer = new FileWriter("data/ratings.csv", true);
 			writer.write(location + "," + rating + "," + timestamp + "\n");
 			writer.close();
-			
+
+			// Redirect to dashboard so most recent report is displayed
 			exchange.getResponseHeaders().set("Location", "/");
 			exchange.sendResponseHeaders(303, -1);
 			exchange.close();
@@ -76,7 +101,8 @@ public class Main {
 	private static Map<String, String> getLatestReports() throws IOException {
 	    Map<String, String> latestReports = new LinkedHashMap<>();
 	    File file = new File("data/ratings.csv");
-	
+
+		// CSV file might not exist till first report is submitted
 	    if (!file.exists()) {
 	        return latestReports;
 	    }
@@ -93,6 +119,7 @@ public class Main {
 	            LocalDateTime timestamp = LocalDateTime.parse(parts[2]);
 	
 	            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a");
+				// Reports stored chronologically so overwriting entries retains latest rating
 				latestReports.put(location, rating + " | " + timestamp.format(formatter));
 	        }
 
@@ -107,7 +134,8 @@ public class Main {
 	    Map<String, String> recentReports = new LinkedHashMap<>();
 		LocalDateTime cutoff = LocalDateTime.now().minusHours(1);
 	    File file = new File("data/ratings.csv");
-	
+
+		// CSV file might not exist till first report is submitted
 	    if (!file.exists()) {
 	        return recentReports;
 	    }
@@ -125,6 +153,7 @@ public class Main {
 
 				if (timestamp.isAfter(cutoff)) {
    		 			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a");
+					// Displays most recent submission first
 					String previous = recentReports.getOrDefault(location, "");
 					recentReports.put(location, rating + " | " + timestamp.format(formatter) + "<br>" + previous);
 				}
@@ -167,8 +196,6 @@ public class Main {
 					     border-radius: 4px;
 					     margin-bottom: 12px;
 					   }
-                input { font-size: 18px; padding: 8px; width: 140px; text-transform: uppercase;
-                        border: 2px solid #d3d6da; border-radius: 4px; }
                 button { font-size: 18px; padding: 8px 16px; margin-left: 4px; border: none;
                          background: #CFB991; color: black; border-radius: 4px; cursor: pointer; }
               </style>
