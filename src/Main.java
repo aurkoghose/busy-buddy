@@ -2,6 +2,7 @@ import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -84,7 +85,8 @@ public class Main {
 	            String rating = parts[1];
 	            LocalDateTime timestamp = LocalDateTime.parse(parts[2]);
 	
-	            latestReports.put(location, rating + " | " + timestamp);
+	            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a");
+				latestReports.put(location, rating + " | " + timestamp.format(formatter));
 	        }
 
 			line = reader.readLine();
