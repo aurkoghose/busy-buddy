@@ -1,13 +1,12 @@
-Wordle.jar: Main.class WordList.class win.wav lib/gson.jar
-	jar xf lib/gson.jar com
-	jar cfe Wordle.jar Main *.class com win.wav
-	rm -rf com
+BusyBuddy.jar: src/Main.class 
+	jar cfe BusyBuddy.jar Main -C src Main.class
 
 %.class: %.java
-	javac -cp .:lib/gson.jar $<
+	javac $<
 
-run: Wordle.jar
-	java -jar Wordle.jar
+run: BusyBuddy.jar
+	mkdir -p data
+	java -jar BusyBuddy.jar
 
 clean:
-	rm -rf *.class com Wordle.jar
+	rm -rf src/*.class BusyBuddy.jar
