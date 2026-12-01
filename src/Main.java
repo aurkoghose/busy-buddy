@@ -15,6 +15,7 @@ import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.File;
 import java.util.List;
+import java.time.format.DateTimeParseException;
 
 public class Main {
     public static void main(String[] args) throws IOException {
@@ -61,7 +62,7 @@ public class Main {
 			input.close();
 			String[] parts = data.split("&");
 
-			if (parts.length != 2) {
+			if (parts.length != 2 || !parts[0].contains("=") || !parts[1].contains("=")) {
 				exchange.sendResponseHeaders(400, -1);
 				exchange.close();
 				return;
@@ -116,11 +117,15 @@ public class Main {
 	        if (parts.length == 3) {
 	            String location = parts[0];
 	            String rating = parts[1];
-	            LocalDateTime timestamp = LocalDateTime.parse(parts[2]);
-	
-	            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a");
-				// Reports stored chronologically so overwriting entries retains latest rating
-				latestReports.put(location, rating + " | " + timestamp.format(formatter));
+				try {
+		            LocalDateTime timestamp = LocalDateTime.parse(parts[2]);
+		
+		            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a");
+					// Reports stored chronologically so overwriting entries retains latest rating
+					latestReports.put(location, rating + " | " + timestamp.format(formatter));
+				} catch (DateTimeParseException e) {
+					System.out.println("Report with invalid timestamp skipped");
+				}
 	        }
 
 			line = reader.readLine();
@@ -149,13 +154,17 @@ public class Main {
 	        if (parts.length == 3) {
 	            String location = parts[0];
 	            String rating = parts[1];
+				try {
 	            LocalDateTime timestamp = LocalDateTime.parse(parts[2]);
 
-				if (timestamp.isAfter(cutoff)) {
-   		 			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a");
-					// Displays most recent submission first
-					String previous = recentReports.getOrDefault(location, "");
-					recentReports.put(location, rating + " | " + timestamp.format(formatter) + "<br>" + previous);
+					if (timestamp.isAfter(cutoff)) {
+	   		 			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a");
+						// Displays most recent submission first
+						String previous = recentReports.getOrDefault(location, "");
+						recentReports.put(location, rating + " | " + timestamp.format(formatter) + "<br>" + previous);
+					}
+				} catch (DateTimeParseException e) {
+					System.out.println("Report with invalid timestamp skipped");
 				}
 	
 	        }
