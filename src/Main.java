@@ -27,6 +27,8 @@ public class Main {
         server.createContext("/", exchange -> {
             Map<String, String> latestReports = getLatestReports();
 			Map<String, String> recentReports = getRecentReports();
+
+			// Reuses HTML template for each request without modifying it
 			String html = PAGE;
 
 			// Replaces HTML placeholders with saved reports to display current conditions
@@ -51,6 +53,7 @@ public class Main {
 
 		// Receive completed busyness reports
         server.createContext("/report", exchange -> {
+			// Needs POST because stored data is modified with each new report
 			if (!exchange.getRequestMethod().equals("POST")) {
 				exchange.sendResponseHeaders(405, -1);
 				exchange.close();
@@ -60,6 +63,7 @@ public class Main {
 			InputStream input = exchange.getRequestBody();
 			String data = new String(input.readAllBytes(), StandardCharsets.UTF_8);
 			input.close();
+			// Validates form structure before extracting values from key-value pairs
 			String[] parts = data.split("&");
 
 			if (parts.length != 2 || !parts[0].contains("=") || !parts[1].contains("=")) {
@@ -74,7 +78,7 @@ public class Main {
 			location = URLDecoder.decode(location, StandardCharsets.UTF_8);
 			rating = URLDecoder.decode(rating, StandardCharsets.UTF_8);
 
-			// Validate submitted values on the server
+			// Validate submitted values on the server in case dropdowns are bypassed
 			List<String> validLocations = List.of("WALC", "PMU", "Hicks Library", "Co-Rec", "Northwestern Avenue Garage");
 			List<String> validRatings = List.of("Empty", "Moderate", "Busy", "Full");
 
@@ -83,7 +87,8 @@ public class Main {
 				exchange.close();
 				return;
 			}
-			
+
+			// Uses CSV for easy storage and appends to protect existing data
 			FileWriter writer = new FileWriter("data/ratings.csv", true);
 			writer.write(location + "," + rating + "," + timestamp + "\n");
 			writer.close();
@@ -100,6 +105,7 @@ public class Main {
     }
 
 	private static Map<String, String> getLatestReports() throws IOException {
+		// Each location mapped to status and time for easy storage and retrieval
 	    Map<String, String> latestReports = new LinkedHashMap<>();
 	    File file = new File("data/ratings.csv");
 
@@ -124,6 +130,7 @@ public class Main {
 					// Reports stored chronologically so overwriting entries retains latest rating
 					latestReports.put(location, rating + " | " + timestamp.format(formatter));
 				} catch (DateTimeParseException e) {
+					// Skips invalid records so valid reports can still be displayed
 					System.out.println("Report with invalid timestamp skipped");
 				}
 	        }
@@ -136,7 +143,9 @@ public class Main {
 	}
 
 	private static Map<String, String> getRecentReports() throws IOException {
+		// Recent reports grouped by location
 	    Map<String, String> recentReports = new LinkedHashMap<>();
+		// Filters past-hour reports without deleting all of them
 		LocalDateTime cutoff = LocalDateTime.now().minusHours(1);
 	    File file = new File("data/ratings.csv");
 
@@ -155,7 +164,7 @@ public class Main {
 	            String location = parts[0];
 	            String rating = parts[1];
 				try {
-	            LocalDateTime timestamp = LocalDateTime.parse(parts[2]);
+	            	LocalDateTime timestamp = LocalDateTime.parse(parts[2]);
 
 					if (timestamp.isAfter(cutoff)) {
 	   		 			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d, h:mm a");
@@ -164,6 +173,7 @@ public class Main {
 						recentReports.put(location, rating + " | " + timestamp.format(formatter) + "<br>" + previous);
 					}
 				} catch (DateTimeParseException e) {
+					// Skips invalid records so valid reports can still be displayed
 					System.out.println("Report with invalid timestamp skipped");
 				}
 	
